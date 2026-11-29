@@ -434,6 +434,8 @@ fn merge_pumpfun_trade(base: &mut PumpFunTradeEvent, inner: PumpFunTradeEvent) {
         base.holder_rewards_bps = inner.holder_rewards_bps;
         base.holder_rewards = inner.holder_rewards;
         base.creator_fee_unclaimed = inner.creator_fee_unclaimed;
+        base.quote_transfer_fee = inner.quote_transfer_fee;
+        base.block0_fee = inner.block0_fee;
     } else {
         put_u64_if_nonzero(&mut base.fee, inner.fee);
         put_u64_if_nonzero(&mut base.creator_fee, inner.creator_fee);
@@ -459,6 +461,9 @@ fn merge_pumpfun_trade(base: &mut PumpFunTradeEvent, inner: PumpFunTradeEvent) {
         put_u64_if_nonzero(&mut base.real_quote_reserves, inner.real_quote_reserves);
         put_u64_if_nonzero(&mut base.holder_rewards_bps, inner.holder_rewards_bps);
         put_u64_if_nonzero(&mut base.holder_rewards, inner.holder_rewards);
+        put_u64_if_nonzero(&mut base.creator_fee_unclaimed, inner.creator_fee_unclaimed);
+        put_u64_if_nonzero(&mut base.quote_transfer_fee, inner.quote_transfer_fee);
+        put_u64_if_nonzero(&mut base.block0_fee, inner.block0_fee);
         put_i64_if_nonzero(&mut base.timestamp, inner.timestamp);
         put_i64_if_nonzero(&mut base.last_update_timestamp, inner.last_update_timestamp);
         if prefer_pump_instruction_name(&base.ix_name, &inner.ix_name) {
@@ -1744,6 +1749,26 @@ mod tests {
             assert_ne!(trade.associated_bonding_curve, Pubkey::default());
         } else {
             panic!("Expected PumpFunTrade event");
+        }
+    }
+
+    #[test]
+    fn merge_block0_fee_is_preserved_without_double_counting() {
+        for has_amount in [false, true] {
+            let mut base = DexEvent::PumpFunTrade(PumpFunTradeEvent::default());
+            merge_events(&mut base, DexEvent::PumpFunTrade(PumpFunTradeEvent {
+                token_amount: u64::from(has_amount),
+                fee: 100,
+                creator_fee_unclaimed: 11,
+                quote_transfer_fee: 22,
+                block0_fee: 33,
+                ..Default::default()
+            }));
+            // An instruction-only fragment must not erase the execution fee.
+            merge_events(&mut base, DexEvent::PumpFunTrade(PumpFunTradeEvent::default()));
+            let DexEvent::PumpFunTrade(trade) = base else { panic!("expected trade") };
+            assert_eq!((trade.fee, trade.creator_fee_unclaimed, trade.quote_transfer_fee, trade.block0_fee),
+                (100, 11, 22, 33));
         }
     }
 

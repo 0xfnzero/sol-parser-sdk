@@ -36,6 +36,8 @@
 
 当前版本：**0.11.0**。升级前请阅读 [迁移说明](RELEASE_NOTES.md)；历史变更见 [版本记录](CHANGELOG_CN.md)。
 
+Pump block0 更新：执行事件已支持 `block0_fee`（已包含在 `fee`，不要重复相加），`PumpFunTradeEvent` 同步支持 `quote_transfer_fee`。旧事件默认填 0；Shred 仅有指令输入，无法得知实际扣税，填 0 不代表免税。运行 `cargo run --example pump_execution_replay -- SIGNATURE` 可回放真实交易，也支持 `--fixture PATH` 离线回放 RPC 数据。
+
 ## 目录
 
 - [SDK 版本与相关项目](#sdk-版本与相关项目)

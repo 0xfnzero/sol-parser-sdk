@@ -36,6 +36,8 @@
 
 Current version: **0.11.0**. Read the [migration notes](RELEASE_NOTES.md) before upgrading; see the [changelog](CHANGELOG.md) for historical changes.
 
+Pump block0 update: execution events now expose `block0_fee` (already included in `fee`); `PumpFunTradeEvent` also exposes `quote_transfer_fee`. Legacy events default these to zero. Shred inputs cannot determine charged fees; zero there does not prove exemption. Replay a current transaction with `cargo run --example pump_execution_replay -- SIGNATURE` or saved RPC data with `--fixture PATH`.
+
 ## Contents
 
 - [SDK Versions and Related SDKs](#sdk-versions-and-related-sdks)

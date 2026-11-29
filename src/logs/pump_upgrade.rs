@@ -40,7 +40,7 @@ pub fn parse(
 ) -> Option<DexEvent> {
     let kind = event_type(disc, program)?;
     if kind == EventType::PumpFunPostCompleteBuy {
-        if data.len() != 224 {
+        if data.len() != 224 && data.len() != 232 {
             return None;
         }
         return Some(DexEvent::PumpFunPostCompleteBuy(PumpFunPostCompleteBuyEvent {
@@ -61,6 +61,7 @@ pub fn parse(
             pool_quote_reserves_before: u64::from_le_bytes(data[200..208].try_into().ok()?),
             pool_base_reserves_after: u64::from_le_bytes(data[208..216].try_into().ok()?),
             pool_quote_reserves_after: u64::from_le_bytes(data[216..224].try_into().ok()?),
+            block0_fee: data.get(224..232).map(|b| u64::from_le_bytes(b.try_into().unwrap())).unwrap_or(0),
         }));
     }
     if kind == EventType::PumpFunSweepBondingCurveFee {
@@ -117,6 +118,23 @@ pub fn parse(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn post_complete_buy_accepts_block0_tail_and_legacy_layout() {
+        for length in [224, 232] {
+            let mut body = vec![0; length];
+            body[160..168].copy_from_slice(&100u64.to_le_bytes());
+            if length == 232 { body[224..232].copy_from_slice(&25u64.to_le_bytes()); }
+            let Some(DexEvent::PumpFunPostCompleteBuy(event)) =
+                parse(18146529233607700591, &body, EventMetadata::default(), None)
+            else { panic!("expected post-complete buy") };
+            assert_eq!(event.fee, 100);
+            assert_eq!(event.block0_fee, if length == 232 { 25 } else { 0 });
+        }
+        for length in 225..232 {
+            assert!(parse(18146529233607700591, &vec![0; length], EventMetadata::default(), None).is_none());
+        }
+    }
+
     #[test]
     fn official_event_layouts() {
         let fixture: serde_json::Value =

@@ -327,6 +327,9 @@ fn parse_trade_event_inner_zero_copy(
             holder_rewards,
         ) = crate::logs::pump::read_trade_event_extensions(data, &mut offset)?;
 
+        let (creator_fee_unclaimed, quote_transfer_fee, block0_fee) =
+            crate::logs::pump::read_trade_fee_tail(data, offset)?;
+
         // Inner instruction 只包含日志数据，不含指令上下文账户；is_created_buy 由外层根据同 tx 是否含 create 传入
         let trade_event = PumpFunTradeEvent {
             metadata,
@@ -365,10 +368,9 @@ fn parse_trade_event_inner_zero_copy(
             real_quote_reserves,
             holder_rewards_bps,
             holder_rewards,
-            creator_fee_unclaimed: data
-                .get(offset..offset + 8)
-                .map(|b| u64::from_le_bytes(b.try_into().unwrap()))
-                .unwrap_or(0),
+            creator_fee_unclaimed,
+            quote_transfer_fee,
+            block0_fee,
             is_cashback_coin: cashback_fee_basis_points > 0,
             ..Default::default() // 其他账户字段由 instruction 提供
         };

@@ -1,5 +1,7 @@
 //! Offline by default. --reported-alt replays only the two reported GMGN trades.
 //! Pass a current signature to fetch via SOLANA_RPC_URL, outside the parser.
+//! --fixture PATH replays a saved getTransaction result (base64 encoding), without RPC.
+//! Execution events expose block0_fee (already included in fee); Shred cannot know charged fees.
 //! Creation JSON includes alt_addresses: transaction ALT table keys, without resolving them.
 use base64::{engine::general_purpose::STANDARD, Engine};
 use sol_parser_sdk::{
@@ -14,13 +16,15 @@ use yellowstone_grpc_proto::prelude::{SubscribeUpdateTransaction, SubscribeUpdat
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if args.as_slice() == ["--help"] || args.as_slice() == ["-h"] {
-        println!("Usage: cargo run --example pump_execution_replay -- [--reported-alt | SIGNATURE]\nNo arguments: all bundled captures, offline.\n--reported-alt: only 2EUPDVEH… and 38NiGzWa…, offline.\nSIGNATURE: fetch via SOLANA_RPC_URL before parsing.\nShred replay uses saved transaction inputs and ALT addresses; gRPC additionally uses saved execution metadata.");
+        println!("Usage: cargo run --example pump_execution_replay -- [--reported-alt | --fixture PATH | SIGNATURE]\nNo arguments: all bundled captures, offline.\n--reported-alt: only 2EUPDVEH… and 38NiGzWa…, offline.\nSIGNATURE: fetch via SOLANA_RPC_URL before parsing.\nShred replay uses saved transaction inputs and ALT addresses; gRPC additionally uses saved execution metadata.");
         return Ok(());
     }
-    if args.len() > 1 {
-        return Err("expected --reported-alt or one signature; see --help".into());
+    if args.len() > 1 && !(args.len() == 2 && args[0] == "--fixture") {
+        return Err("expected --reported-alt, --fixture PATH, or one signature; see --help".into());
     }
-    let transactions: Vec<EncodedConfirmedTransactionWithStatusMeta> = if args
+    let transactions: Vec<EncodedConfirmedTransactionWithStatusMeta> = if args.first().is_some_and(|a| a == "--fixture") {
+        vec![serde_json::from_slice(&std::fs::read(args.get(1).ok_or("missing fixture path")?)?)?]
+    } else if args
         .first()
         .is_some_and(|s| s == "--reported-alt")
     {

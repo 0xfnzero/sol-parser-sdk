@@ -206,6 +206,19 @@ pub(crate) unsafe fn read_trade_event_extensions(
     ))
 }
 
+/// Appended IDL fields: creator_fee_unclaimed, quote_transfer_fee, block0_fee.
+/// Keep offsets fixed; accept legacy ends but reject partial u64 fields.
+#[inline]
+pub(crate) fn read_trade_fee_tail(data: &[u8], offset: usize) -> Option<(u64, u64, u64)> {
+    let tail = data.get(offset..).unwrap_or_default();
+    if tail.len() < 24 && tail.len() % 8 != 0 {
+        return None;
+    }
+    let read = |start| tail.get(start..start + 8)
+        .map(|v| u64::from_le_bytes(v.try_into().unwrap())).unwrap_or(0);
+    Some((read(0), read(8), read(16)))
+}
+
 // --- log_decode ----------------------------------------------------
 
 static BASE64_FINDER: Lazy<memmem::Finder> = Lazy::new(|| memmem::Finder::new(b"Program data: "));
@@ -629,8 +642,11 @@ fn parse_trade_event_optimized(
             recent_blockhash: None,
         };
 
+        let (creator_fee_unclaimed, quote_transfer_fee, block0_fee) = read_trade_fee_tail(data, offset)?;
         let trade_event = PumpFunTradeEvent {
-            creator_fee_unclaimed: read_optional_u64(data, &mut offset),
+            creator_fee_unclaimed,
+            quote_transfer_fee,
+            block0_fee,
             metadata,
             mint,
             sol_amount,
@@ -955,8 +971,11 @@ pub fn parse_trade_from_data(
             holder_rewards,
         ) = read_trade_event_extensions(data, &mut offset)?;
 
+        let (creator_fee_unclaimed, quote_transfer_fee, block0_fee) = read_trade_fee_tail(data, offset)?;
         let trade_event = PumpFunTradeEvent {
-            creator_fee_unclaimed: read_optional_u64(data, &mut offset),
+            creator_fee_unclaimed,
+            quote_transfer_fee,
+            block0_fee,
             metadata,
             mint,
             sol_amount,
@@ -1346,6 +1365,47 @@ pub fn reset_perf_stats() {
 mod tests {
     use super::*;
     use crate::core::events::{DexEvent, EventMetadata};
+
+    #[test]
+    fn block0_trade_tail_preserves_idl_order_in_logs_and_cpi() {
+        use base64::{engine::general_purpose::STANDARD, Engine};
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/pump_block0_event.json")).unwrap();
+        let captured = STANDARD.decode(fixture["trade_event_base64"].as_str().unwrap()).unwrap();
+        let tail_start = captured.len() - 24;
+        // The original capture has zero tax; nonzero values below are synthetic regression inputs.
+        for fields in 0..=3 {
+            let mut wire = captured[..tail_start].to_vec();
+            for value in [11u64, 22, 33].into_iter().take(fields) {
+                wire.extend_from_slice(&value.to_le_bytes());
+            }
+            let body = &wire[8..];
+            let from_data = parse_trade_from_data(body, EventMetadata::default(), false).unwrap();
+            let log = format!("Program data: {}", STANDARD.encode(&wire));
+            let from_log = parse_log(&log, Signature::default(), 1, 0, Some(0), 0, false).unwrap();
+            let from_cpi = crate::instr::pump_inner::parse_pumpfun_inner_instruction(
+                &crate::instr::pump_inner::discriminators::TRADE_EVENT,
+                body, EventMetadata::default(), false,
+            ).unwrap();
+            for event in [from_data, from_log, from_cpi] {
+                let e = match event {
+                    DexEvent::PumpFunTrade(e) | DexEvent::PumpFunBuy(e)
+                    | DexEvent::PumpFunSell(e) | DexEvent::PumpFunBuyExactSolIn(e) => e,
+                    _ => panic!("expected trade"),
+                };
+                assert_eq!(e.creator_fee_unclaimed, if fields >= 1 { 11 } else { 0 });
+                assert_eq!(e.quote_transfer_fee, if fields >= 2 { 22 } else { 0 });
+                assert_eq!(e.block0_fee, if fields >= 3 { 33 } else { 0 });
+                let original = parse_trade_from_data(&captured[8..], EventMetadata::default(), false).unwrap();
+                let original_json = serde_json::to_value(original).unwrap();
+                let original_fee = original_json.as_object().unwrap().values().next().unwrap()["fee"].as_u64().unwrap();
+                assert_eq!(e.fee, original_fee, "block0 fee is included, never added again");
+            }
+        }
+        for bytes in [1, 7, 9, 15, 17, 23] {
+            assert!(parse_trade_from_data(&captured[8..tail_start + bytes], EventMetadata::default(), false).is_none());
+        }
+    }
 
     #[test]
     fn test_discriminator_simd() {
