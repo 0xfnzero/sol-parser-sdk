@@ -458,6 +458,9 @@ fn decode_base64_discriminator(trimmed: &str) -> Option<u64> {
 fn filter_includes_known_program(program_id: &Pubkey, filter: &EventTypeFilter) -> bool {
     match *program_id {
         program_ids::PUMPFUN_PROGRAM_ID => filter.includes_pumpfun(),
+        program_ids::METEORA_ALPHA_VAULT_PROGRAM_ID => {
+            filter.should_include(EventType::MeteoraAlphaVaultEscrowDeposit)
+        }
         program_ids::PUMP_FEES_PROGRAM_ID => filter.includes_pump_fees(),
         program_ids::PUMPSWAP_PROGRAM_ID => filter.includes_pumpswap(),
         program_ids::RAYDIUM_LAUNCHLAB_PROGRAM_ID => filter.includes_raydium_launchlab(),
@@ -476,6 +479,7 @@ fn filter_includes_known_program(program_id: &Pubkey, filter: &EventTypeFilter) 
 #[inline(always)]
 fn filter_wants_supported_logs(filter: &EventTypeFilter) -> bool {
     filter.includes_pumpfun()
+        || filter.should_include(EventType::MeteoraAlphaVaultEscrowDeposit)
         || filter.includes_pump_fees()
         || filter.includes_pumpswap()
         || filter.includes_raydium_launchlab()
@@ -772,6 +776,9 @@ fn parse_log_optimized_inner(
         discriminators::PUMPFUN_MIGRATE => {
             crate::logs::pump::parse_migrate_from_data(data, metadata)
         }
+        crate::logs::meteora_alpha_vault::ESCROW_DEPOSIT => {
+            crate::logs::meteora_alpha_vault::parse(data, metadata)
+        }
         discriminators::PUMP_FEES_CREATE_FEE_SHARING_CONFIG => {
             crate::logs::pump_fees::parse_create_fee_sharing_config_from_data(data, metadata)
         }
@@ -1019,6 +1026,9 @@ fn program_scoped_discriminator_to_event_type(
         return Some(kind);
     }
     match *program_id {
+        program_ids::METEORA_ALPHA_VAULT_PROGRAM_ID => (discriminator
+            == crate::logs::meteora_alpha_vault::ESCROW_DEPOSIT)
+            .then_some(EventType::MeteoraAlphaVaultEscrowDeposit),
         program_ids::PUMPFUN_PROGRAM_ID => match discriminator {
             discriminators::PUMPFUN_CREATE => Some(EventType::PumpFunCreate),
             discriminators::PUMPFUN_TRADE => Some(EventType::PumpFunTrade),
@@ -1272,6 +1282,12 @@ fn parse_program_scoped_event(
     }
 
     match *program_id {
+        program_ids::METEORA_ALPHA_VAULT_PROGRAM_ID => {
+            if discriminator != crate::logs::meteora_alpha_vault::ESCROW_DEPOSIT {
+                return None;
+            }
+            crate::logs::meteora_alpha_vault::parse(data, metadata)
+        }
         program_ids::PUMPFUN_PROGRAM_ID => {
             if let Some(filter) = event_type_filter {
                 if !filter.includes_pumpfun() {
@@ -1745,6 +1761,9 @@ fn filter_pumpfun_trade_variant(
 /// Map discriminator to EventType (compile-time optimized match)
 #[inline(always)]
 fn discriminator_to_event_type(discriminator: u64) -> Option<EventType> {
+    if discriminator == crate::logs::meteora_alpha_vault::ESCROW_DEPOSIT {
+        return Some(EventType::MeteoraAlphaVaultEscrowDeposit);
+    }
     if discriminator == discriminators::METEORA_DLMM_CLAIM_REWARD2 {
         return Some(EventType::MeteoraDlmmClaimReward);
     }

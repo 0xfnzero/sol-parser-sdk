@@ -93,6 +93,14 @@ mod wrapper_source_tests {
 
 #[derive(Clone, Hash, PartialEq, Eq)]
 enum LogInstrDedupKey {
+    AlphaVaultDeposit {
+        vault: Pubkey,
+        escrow: Pubkey,
+        owner: Pubkey,
+        amount: u64,
+        total: u64,
+        occurrence: u16,
+    },
     PumpFunTrade {
         mint: Pubkey,
         user: Pubkey,
@@ -228,6 +236,7 @@ fn pumpswap_ix_lane(ix_name: &str) -> u8 {
 
 #[derive(Clone, Hash, PartialEq, Eq)]
 enum OccurrenceBase {
+    AlphaVaultDeposit { vault: Pubkey, escrow: Pubkey, owner: Pubkey, amount: u64, total: u64 },
     PumpSwap { pool: Pubkey, user: Pubkey, buy: bool },
     PumpFun { mint: Pubkey, user: Pubkey, is_buy: bool, lane: u8 },
     RaydiumLaunchlab { pool: Pubkey, user: Pubkey, is_buy: bool },
@@ -353,6 +362,13 @@ fn next_dedup_key(
 fn occurrence_base(ev: &DexEvent) -> Option<OccurrenceBase> {
     use DexEvent::*;
     match ev {
+        MeteoraAlphaVaultEscrowDeposit(e) => Some(OccurrenceBase::AlphaVaultDeposit {
+            vault: e.vault,
+            escrow: e.escrow,
+            owner: e.owner,
+            amount: e.amount,
+            total: e.vault_total_deposit,
+        }),
         PumpFunTrade(t) | PumpFunBuy(t) | PumpFunSell(t) | PumpFunBuyExactSolIn(t) => {
             let lane = pumpfun_ix_lane(t.ix_name.as_str());
             Some(OccurrenceBase::PumpFun { mint: t.mint, user: t.user, is_buy: t.is_buy, lane })
@@ -423,6 +439,14 @@ fn occurrence_base(ev: &DexEvent) -> Option<OccurrenceBase> {
 fn dedup_key_with_occurrence(ev: &DexEvent, occurrence: u16) -> Option<LogInstrDedupKey> {
     use DexEvent::*;
     match ev {
+        MeteoraAlphaVaultEscrowDeposit(e) => Some(LogInstrDedupKey::AlphaVaultDeposit {
+            vault: e.vault,
+            escrow: e.escrow,
+            owner: e.owner,
+            amount: e.amount,
+            total: e.vault_total_deposit,
+            occurrence,
+        }),
         PumpFunTrade(t) | PumpFunBuy(t) | PumpFunSell(t) | PumpFunBuyExactSolIn(t) => {
             Some(pumpfun_trade_key_with_occ(t, occurrence))
         }
@@ -566,8 +590,10 @@ pub(crate) fn dedupe_log_instruction_events(
         }
         idx_by_key.retain(|(_, source), idx| {
             occurrence_base(&out[*idx]).is_none_or(|base| {
-                log_occurrences.get(&(base.clone(), *source))
-                    == ix_occurrences.get(&(base, *source))
+                // Alpha Vault pairs exact executed payloads, not ambiguous budgets.
+                matches!(base, OccurrenceBase::AlphaVaultDeposit { .. })
+                    || log_occurrences.get(&(base.clone(), *source))
+                        == ix_occurrences.get(&(base, *source))
             })
         });
         for count in ix_occurrences.values_mut() {

@@ -18,6 +18,8 @@ pub const METEORA_DAMM_V2_PROGRAM_ID: &str = "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWA
 pub const METEORA_DLMM_PROGRAM_ID: &str = "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo";
 pub const METEORA_DBC_PROGRAM_ID: &str = "dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN";
 
+pub const METEORA_ALPHA_VAULT_PROGRAM_ID: &str = "vaU6kP7iNEGkbmPkLmZfGwiGxd4Mob24QQCie5R9kd2";
+
 // Compatibility names reuse the canonical instruction-level Pubkey constants.
 pub use crate::instr::program_ids::{
     METEORA_DAMM_V2_PROGRAM_ID as METEORA_DAMM_V2_PROGRAM,
@@ -43,6 +45,9 @@ pub const LOGLESS_PRECOMPILES: [Pubkey; 3] = [
 #[inline(always)]
 pub(crate) fn known_program_id(program_id: &str) -> Option<Pubkey> {
     match program_id {
+        METEORA_ALPHA_VAULT_PROGRAM_ID => {
+            Some(crate::instr::program_ids::METEORA_ALPHA_VAULT_PROGRAM_ID)
+        }
         PUMPFUN_PROGRAM_ID => Some(PUMPFUN_PROGRAM),
         PUMPSWAP_PROGRAM_ID => Some(PUMPSWAP_PROGRAM),
         PUMPSWAP_FEES_PROGRAM_ID => Some(PUMPSWAP_FEES_PROGRAM),
@@ -80,6 +85,7 @@ pub(crate) fn needs_invoke_context(program_id: &Pubkey) -> bool {
 
 pub static PROTOCOL_PROGRAM_IDS: Lazy<HashMap<Protocol, Vec<&'static str>>> = Lazy::new(|| {
     let mut map = HashMap::new();
+    map.insert(Protocol::MeteoraAlphaVault, vec![METEORA_ALPHA_VAULT_PROGRAM_ID]);
     map.insert(Protocol::PumpFun, vec![PUMPFUN_PROGRAM_ID]);
     map.insert(Protocol::PumpSwap, vec![PUMPSWAP_PROGRAM_ID]);
     map.insert(Protocol::PumpFees, vec![PUMPSWAP_FEES_PROGRAM_ID]);

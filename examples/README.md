@@ -84,6 +84,11 @@ cargo run --example stock_route_replay -- --fixture /tmp/transaction.json
 
 ## Online subscriptions
 
+- `meteora_alpha_vault_deposits`: subscribe to actual Alpha Vault `EscrowDeposit`
+  events with `GRPC_ENDPOINT` and optional `GRPC_AUTH_TOKEN`. Amounts are raw
+  deposit-token units; SOL wrapping is not counted as another deposit.
+
+
 Provide `GRPC_ENDPOINT` and, if required, `GRPC_AUTH_TOKEN`.
 The shared configuration also accepts `GRPC_URL` / `GRPC_TOKEN` for compatibility.
 Examples using `support/grpc_config.rs` have no built-in authentication token.

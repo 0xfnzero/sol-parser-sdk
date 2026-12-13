@@ -160,6 +160,8 @@ pub enum DexEvent {
     PumpFunSweepBondingCurveFee(PumpFunSweepBondingCurveFeeEvent),
     PumpFunComplete(PumpFunCompleteEvent),
     PumpSwapSweepPoolFee(PumpSwapSweepPoolFeeEvent),
+    /// Official Alpha Vault executed presale deposit.
+    MeteoraAlphaVaultEscrowDeposit(MeteoraAlphaVaultEscrowDepositEvent),
 }
 
 // 静态默认 EventMetadata，用于 Error 事件
@@ -185,6 +187,7 @@ impl DexEvent {
             DexEvent::PumpFunBuyExactSolIn(e) => &e.metadata,
             DexEvent::PumpFunMigrate(e) => &e.metadata,
             DexEvent::PumpFeesCreateFeeSharingConfig(e) => &e.metadata,
+            DexEvent::MeteoraAlphaVaultEscrowDeposit(e) => &e.metadata,
             DexEvent::PumpFeesInitializeFeeConfig(e) => &e.metadata,
             DexEvent::PumpFeesResetFeeSharingConfig(e) => &e.metadata,
             DexEvent::PumpFeesRevokeFeeSharingAuthority(e) => &e.metadata,
@@ -337,6 +340,7 @@ impl DexEvent {
             DexEvent::PumpFunBuyExactSolIn(e) => Some(&mut e.metadata),
             DexEvent::PumpFunMigrate(e) => Some(&mut e.metadata),
             DexEvent::PumpFeesCreateFeeSharingConfig(e) => Some(&mut e.metadata),
+            DexEvent::MeteoraAlphaVaultEscrowDeposit(e) => Some(&mut e.metadata),
             DexEvent::PumpFeesInitializeFeeConfig(e) => Some(&mut e.metadata),
             DexEvent::PumpFeesResetFeeSharingConfig(e) => Some(&mut e.metadata),
             DexEvent::PumpFeesRevokeFeeSharingAuthority(e) => Some(&mut e.metadata),

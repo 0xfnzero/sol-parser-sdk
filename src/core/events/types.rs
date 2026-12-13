@@ -529,6 +529,18 @@ pub struct PumpFeesFeeTier {
     pub fees: PumpFeesFees,
 }
 
+/// Official Alpha Vault `EscrowDeposit`: executed deposit in raw token units.
+/// `amount` is not the deposit instruction's `max_amount` or a SOL wrap amount.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct MeteoraAlphaVaultEscrowDepositEvent {
+    pub metadata: EventMetadata,
+    pub vault: Pubkey,
+    pub escrow: Pubkey,
+    pub owner: Pubkey,
+    pub amount: u64,
+    pub vault_total_deposit: u64,
+}
+
 /// IDL `CreateFeeSharingConfigEvent`
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PumpFeesCreateFeeSharingConfigEvent {

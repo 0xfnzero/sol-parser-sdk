@@ -241,6 +241,7 @@ pub enum Protocol {
     MeteoraDammV2,
     MeteoraDlmm,
     MeteoraDbc,
+    MeteoraAlphaVault,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -402,6 +403,8 @@ pub enum EventType {
     PumpFunPostCompleteBuy,
     PumpFunSweepBondingCurveFee,
     PumpSwapSweepPoolFee,
+    /// Official Alpha Vault executed presale deposit.
+    MeteoraAlphaVaultEscrowDeposit,
 }
 
 #[derive(Debug, Clone)]
@@ -748,6 +751,9 @@ pub fn event_type_from_dex_event(event: &crate::core::events::DexEvent) -> Optio
         DexEvent::PumpFunMigrate(_) => Some(EventType::PumpFunMigrate),
         DexEvent::PumpFeesCreateFeeSharingConfig(_) => {
             Some(EventType::PumpFeesCreateFeeSharingConfig)
+        }
+        DexEvent::MeteoraAlphaVaultEscrowDeposit(_) => {
+            Some(EventType::MeteoraAlphaVaultEscrowDeposit)
         }
         DexEvent::PumpFeesInitializeFeeConfig(_) => Some(EventType::PumpFeesInitializeFeeConfig),
         DexEvent::PumpFeesResetFeeSharingConfig(_) => {

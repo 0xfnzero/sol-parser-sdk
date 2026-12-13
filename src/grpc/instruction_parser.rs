@@ -432,7 +432,9 @@ fn parse_inner_instruction(
     use crate::instr::{all_inner, program_ids, pump_amm_inner, pump_inner, raydium_clmm_inner};
 
     // 根据 program_id 路由到对应的 inner instruction 解析器
-    let event = if *program_id == program_ids::PUMPFUN_PROGRAM_ID {
+    let event = if *program_id == program_ids::METEORA_ALPHA_VAULT_PROGRAM_ID {
+        crate::logs::meteora_alpha_vault::parse_cpi(&discriminator, inner_data, metadata)
+    } else if *program_id == program_ids::PUMPFUN_PROGRAM_ID {
         if let Some(f) = filter {
             if !f.includes_pumpfun() {
                 return None;
@@ -755,7 +757,8 @@ fn should_parse_instructions(filter: Option<&EventTypeFilter>) -> bool {
         return true;
     }
 
-    filter.includes_pumpswap()
+    filter.should_include(crate::grpc::types::EventType::MeteoraAlphaVaultEscrowDeposit)
+        || filter.includes_pumpswap()
         || filter.includes_raydium_launchlab()
         || filter.includes_raydium_cpmm()
         || filter.includes_raydium_clmm()

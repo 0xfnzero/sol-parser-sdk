@@ -34,6 +34,7 @@ pub enum Protocol {
     MeteoraAmm,
     MeteoraDamm,
     MeteoraDlmm,
+    MeteoraAlphaVault,
 }
 
 // ============================================================================
@@ -396,6 +397,12 @@ pub const DISCRIMINATOR_LUT: &[DiscriminatorInfo] = &[
         "Raydium AMM Swap Base Out",
         parse_raydium_amm_swap_base_out,
         Protocol::RaydiumAmm
+    ),
+    disc_entry!(
+        0x20329486B0315A2B,
+        "Meteora Alpha Vault EscrowDeposit",
+        crate::logs::meteora_alpha_vault::parse,
+        Protocol::MeteoraAlphaVault
     ),
     disc_entry!(
         0x22A16D949C4612B7,

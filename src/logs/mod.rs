@@ -8,6 +8,7 @@
 #![allow(unused_variables)]
 
 pub mod discriminator_lut;
+pub mod meteora_alpha_vault;
 pub mod meteora_amm;
 pub mod meteora_damm;
 pub mod meteora_dbc;

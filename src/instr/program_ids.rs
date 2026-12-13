@@ -49,3 +49,7 @@ pub const METEORA_DLMM_PROGRAM_ID: Pubkey = pubkey!("LBUZKhRxPF3XUpBCjp4YzTKgLcc
 
 /// Meteora DBC program ID as Pubkey constant
 pub const METEORA_DBC_PROGRAM_ID: Pubkey = pubkey!("dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN");
+
+/// Meteora Alpha Vault presale program.
+pub const METEORA_ALPHA_VAULT_PROGRAM_ID: Pubkey =
+    solana_sdk::pubkey!("vaU6kP7iNEGkbmPkLmZfGwiGxd4Mob24QQCie5R9kd2");
